@@ -3,6 +3,7 @@ import 'package:exppence_tracker/helper/category_helper.dart';
 import 'package:exppence_tracker/models/transaction_model.dart';
 import 'package:exppence_tracker/screen/analytics/analytics_screen.dart';
 import 'package:exppence_tracker/screen/home.dart';
+import 'package:exppence_tracker/screen/profile/profile_screen.dart';
 import 'package:exppence_tracker/utils/transaction_helper.dart';
 import 'package:flutter/material.dart';
 
@@ -23,7 +24,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
 
-  final List<Widget> _screens = const [HomeScreen(), AnalyticsScreen()];
+  final List<Widget> _screens = const [
+    HomeScreen(),
+    AnalyticsScreen(),
+    ProfileScreen(),
+  ];
 
   @override
   void dispose() {
@@ -114,14 +119,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             IconButton(
               icon: const Icon(Icons.person),
-              color: AppColors.textGrey,
+              color: _currentIndex == 2
+                  ? AppColors.cardGradientStart
+                  : AppColors.textGrey,
               onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("Profile screen coming soon!"),
-                    duration: Duration(seconds: 1),
-                  ),
-                );
+                setState(() {
+                  _currentIndex = 2;
+                });
               },
             ),
           ],

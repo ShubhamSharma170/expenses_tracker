@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -40,13 +41,16 @@ class AuthServiceClass {
         'name': name.trim(),
         'createdAt': FieldValue.serverTimestamp(),
       });
+      log('User signed up successfully: ${userCredential.user?.uid}');
       return AuthResult.success();
     } on FirebaseAuthException catch (e) {
+      log('Error during sign up: $e');
       debugPrint(e.message);
       return AuthResult.failure(
         e.message ?? "An unknown error occurred. Please try again later.",
       );
     } catch (e) {
+      log('Error during sign up: $e');
       debugPrint(e.toString());
       return AuthResult.failure(
         "An unknown error occurred. Please try again later.",
@@ -89,6 +93,41 @@ class AuthServiceClass {
     } catch (e) {
       debugPrint('Error fetching user profile: $e');
       return null;
+    }
+  }
+
+  // Update the user's profile information in Firestore and Firebase Auth
+  Future<AuthResult> updateUserProfile(String uid, String userName) async {
+    try {
+      await _firestore.collection('users').doc(uid).update({
+        'name': userName.trim(),
+      });
+
+      await _auth.currentUser?.updateDisplayName(userName.trim());
+      return AuthResult.success();
+    } catch (e) {
+      debugPrint('Error updating user profile: $e');
+      return AuthResult.failure(
+        "Failed to update user profile. Please try again later.",
+      );
+    }
+  }
+
+  // send a password reset email to the user
+  Future<AuthResult> sendPasswordResetEmail(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+      return AuthResult.success();
+    } on FirebaseAuthException catch (e) {
+      debugPrint(e.message);
+      return AuthResult.failure(
+        e.message ?? "Could not send password reset email.",
+      );
+    } catch (e) {
+      debugPrint(e.toString());
+      return AuthResult.failure(
+        "Could not send password reset email. Please try again later.",
+      );
     }
   }
 
@@ -173,6 +212,35 @@ class AuthClassProvider extends ChangeNotifier {
     if (result.isSuccess && _authService.currentUser != null) {
       await loadUserProfile(_authService.currentUser!.uid);
     }
+    _setLoading(false);
+    return result;
+  }
+
+  Future<AuthResult> updateProfile(String userName) async {
+    if (_authService.currentUser == null) {
+      return AuthResult.failure("No authenticated user found.");
+    }
+    _setLoading(true);
+    final result = await _authService.updateUserProfile(
+      _authService.currentUser!.uid,
+      userName,
+    );
+    if (result.isSuccess) {
+      _userName = userName.trim();
+      notifyListeners();
+    }
+    _setLoading(false);
+    return result;
+  }
+
+  // Send a password reset email to the user
+  Future<AuthResult> sendPasswordResetEmail() async {
+    final email = _authService.currentUser?.email;
+    if (email == null || email.trim().isEmpty) {
+      return AuthResult.failure("Email cannot be empty.");
+    }
+    _setLoading(true);
+    final result = await _authService.sendPasswordResetEmail(email);
     _setLoading(false);
     return result;
   }
