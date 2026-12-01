@@ -1,31 +1,37 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Private constructor taaki koi iska object na bana sake
+  // Private constructor so no one can instantiate this class
   AppColors._();
 
-  static const Color grey = Color(0xFFCCCCCC);
+  // Brand & Primary Palette
+  static const Color primary = Color(0xFF4A80F0);
+  static const Color secondary = Color(0xFF1FC8DB);
+  static const Color cardGradientStart = primary;
+  static const Color cardGradientEnd = secondary;
 
-  static const Color trans = Colors.transparent;
+  // Background, Surface & Borders (Minimal Light Theme)
+  static const Color background = Color(0xFFF8F9FD);
+  static const Color surface = Colors.white;
+  static const Color border = Color(0xFFE2E8F0);
+  static const Color grey = Color(0xFFE2E8F0);
 
-  static const Color white = Colors.white;
-  static const Color black = Colors.black;
+  // Typography Colors
+  static const Color textDark = Color(0xFF1E293B);
+  static const Color textGrey = Color(0xFF64748B);
+  static const Color textMuted = Color(0xFF94A3B8);
 
-  static const Color red = Colors.red;
-
-  static const Color green = Colors.green;
-  // Hero Card Gradients
-  static const Color cardGradientStart = Color(0xFF4A80F0);
-  static const Color cardGradientEnd = Color(0xFF1FC8DB);
-
-  // Indicators
+  // Semantic Indicators
   static const Color incomeGreen = Color(0xFF2ECC71);
   static const Color expenseRed = Color(0xFFE74C3C);
+  static const Color warningAmber = Color(0xFFF59E0B);
 
-  // Background & Neutrals
-  static const Color background = Color(0xFFF8F9FD);
-  static const Color textDark = Color(0xFF1E293B);
-  static const Color textGrey = Color(0xFF94A3B8);
+  // Base Utilities
+  static const Color trans = Colors.transparent;
+  static const Color white = Colors.white;
+  static const Color black = Colors.black;
+  static const Color red = expenseRed;
+  static const Color green = incomeGreen;
 
   // Category Colors
   static const Color categoryFood = Color(0xFFFF7043);

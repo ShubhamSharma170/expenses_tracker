@@ -1,3 +1,4 @@
+import 'package:exppence_tracker/core/theme/app_theme.dart';
 import 'package:exppence_tracker/firebase_options.dart';
 import 'package:exppence_tracker/provider/transaction_provider.dart';
 import 'package:exppence_tracker/screen/auth/login_screen.dart';
@@ -30,9 +31,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Expense Tracker',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+      theme: AppTheme.lightTheme,
       home: const AuthWrapper(),
     );
   }
