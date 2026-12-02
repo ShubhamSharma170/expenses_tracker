@@ -4,6 +4,7 @@ import 'package:exppence_tracker/models/transaction_model.dart';
 import 'package:exppence_tracker/screen/analytics/analytics_screen.dart';
 import 'package:exppence_tracker/screen/home.dart';
 import 'package:exppence_tracker/screen/profile/profile_screen.dart';
+import 'package:exppence_tracker/screen/wallet/wallet_screen.dart';
 import 'package:exppence_tracker/utils/transaction_helper.dart';
 import 'package:flutter/material.dart';
 
@@ -27,6 +28,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final List<Widget> _screens = const [
     HomeScreen(),
     AnalyticsScreen(),
+    WalletScreen(),
     ProfileScreen(),
   ];
 
@@ -109,12 +111,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
               icon: const Icon(Icons.wallet),
               color: AppColors.textGrey,
               onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("Wallet screen coming soon!"),
-                    duration: Duration(seconds: 1),
-                  ),
-                );
+                setState(() {
+                  _currentIndex = 2;
+                });
               },
             ),
             IconButton(
@@ -124,7 +123,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   : AppColors.textGrey,
               onPressed: () {
                 setState(() {
-                  _currentIndex = 2;
+                  _currentIndex = 3;
                 });
               },
             ),

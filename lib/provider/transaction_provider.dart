@@ -78,6 +78,47 @@ class TransactionProvider with ChangeNotifier {
     return totalIncome - totalExpenses;
   }
 
+  // Filter transactions belonging only to the current month and year
+  List<TransactionModel> get currentMonthTransactions {
+    final now = DateTime.now();
+    return _transactions.where((tx) {
+      return tx.date.year == now.year && tx.date.month == now.month;
+    }).toList();
+  }
+
+  // Total expenses for the current month
+  double get currentMonthExpenses {
+    return currentMonthTransactions
+        .where((tx) => tx.type == TransactionType.expense)
+        .fold(0.0, (sum, tx) => sum + tx.amount);
+  }
+
+  // Total income for the current month
+  double get currentMonthIncome {
+    return currentMonthTransactions
+        .where((tx) => tx.type == TransactionType.income)
+        .fold(0.0, (sum, tx) => sum + tx.amount);
+  }
+
+  // Category-wise expense breakdown for the current month (sorted highest first)
+  Map<String, double> get currentMonthExpenseCategories {
+    final Map<String, double> totals = {};
+
+    for (final tx in currentMonthTransactions) {
+      if (tx.type == TransactionType.expense) {
+        final categoryName = tx.category.trim().isEmpty
+            ? 'Other'
+            : tx.category.trim();
+        totals[categoryName] = (totals[categoryName] ?? 0.0) + tx.amount;
+      }
+    }
+
+    final sortedEntries = totals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return Map.fromEntries(sortedEntries);
+  }
+
   // Group and sort category totals in descending order for the given transaction type
   Map<String, double> getCategoryBreakdown(TransactionType type) {
     final Map<String, double> totals = {};
