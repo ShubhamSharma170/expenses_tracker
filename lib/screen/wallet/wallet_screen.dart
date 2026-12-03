@@ -1,5 +1,7 @@
 import 'package:exppence_tracker/core/constant/app_colors.dart';
 import 'package:exppence_tracker/helper/category_helper.dart';
+import 'package:exppence_tracker/models/ai_insight_model.dart';
+import 'package:exppence_tracker/provider/ai_provider.dart';
 import 'package:exppence_tracker/provider/budget_provider.dart';
 import 'package:exppence_tracker/provider/transaction_provider.dart';
 import 'package:flutter/material.dart';
@@ -112,7 +114,7 @@ class WalletScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
 
-                    // Amount Input Field (key updates cleanly when preset tapped)
+                    // Amount Input Field
                     TextFormField(
                       key: ValueKey(amountText),
                       initialValue: amountText,
@@ -184,10 +186,28 @@ class WalletScreen extends StatelessWidget {
     );
   }
 
+  void _triggerAIAnalysis({
+    required BuildContext context,
+    required double budget,
+    required double spent,
+    required double income,
+    required int remainingDays,
+    required Map<String, double> categoryTotals,
+  }) {
+    context.read<AIProvider>().generateInsights(
+      monthlyBudget: budget,
+      totalSpent: spent,
+      totalIncome: income,
+      remainingDays: remainingDays,
+      categoryBreakdown: categoryTotals,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final budgetProvider = context.watch<BudgetProvider>();
     final txProvider = context.watch<TransactionProvider>();
+    final aiProvider = context.watch<AIProvider>();
 
     final now = DateTime.now();
     final monthLabel = '${_monthNames[now.month - 1]} ${now.year}';
@@ -201,7 +221,6 @@ class WalletScreen extends StatelessWidget {
     final double progress = budget > 0 ? (spent / budget).clamp(0.0, 1.0) : 0.0;
     final double percentUsed = budget > 0 ? (spent / budget) * 100 : 0.0;
 
-    // Remaining days in current month (including today)
     final int totalDaysInMonth = DateTime(now.year, now.month + 1, 0).day;
     final int remainingDays = (totalDaysInMonth - now.day + 1).clamp(1, 31);
     final double dailySafeLimit = (budget > 0 && remaining > 0)
@@ -346,7 +365,7 @@ class WalletScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // 2. Smart Insights Strip (Daily Safe-to-Spend & Savings Rate)
+            // 2. Smart Insights Strip
             Row(
               children: [
                 Expanded(
@@ -374,7 +393,34 @@ class WalletScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
 
-            // 3. Category Breakdown Header
+            // 3. AI Financial Insights Section
+            const Padding(
+              padding: EdgeInsets.only(left: 4, bottom: 10),
+              child: Text(
+                'AI FINANCIAL COACH',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.1,
+                  color: AppColors.textGrey,
+                ),
+              ),
+            ),
+            _buildAISectionCard(
+              context: context,
+              aiProvider: aiProvider,
+              onAnalyze: () => _triggerAIAnalysis(
+                context: context,
+                budget: budget,
+                spent: spent,
+                income: income,
+                remainingDays: remainingDays,
+                categoryTotals: categoryTotals,
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // 4. Category Breakdown Header
             const Padding(
               padding: EdgeInsets.only(left: 4, bottom: 10),
               child: Text(
@@ -500,6 +546,327 @@ class WalletScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildAISectionCard({
+    required BuildContext context,
+    required AIProvider aiProvider,
+    required VoidCallback onAnalyze,
+  }) {
+    // State 1: Loading
+    if (aiProvider.isLoading) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: const Column(
+          children: [
+            SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: AppColors.primary,
+              ),
+            ),
+            SizedBox(height: 12),
+            Text(
+              'Analyzing your spending patterns...',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textGrey,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // State 2: Error
+    if (aiProvider.errorMessage != null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.expenseRed.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  color: AppColors.expenseRed,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Could not generate AI insights',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: onAnalyze,
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              aiProvider.errorMessage!,
+              style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // State 3: Insight Loaded
+    final AIInsightModel? insight = aiProvider.insight;
+    if (insight != null) {
+      final Color statusColor = _getStatusColor(insight.status);
+      final String statusLabel = _getStatusLabel(insight.status);
+
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Row: Status Badge + Health Score + Refresh Button
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '$statusLabel • ${insight.healthScore}/100',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: statusColor,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: onAnalyze,
+                  tooltip: 'Refresh Insights',
+                  icon: const Icon(
+                    Icons.refresh_rounded,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                  constraints: const BoxConstraints(),
+                  padding: EdgeInsets.zero,
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // Summary Text
+            Text(
+              insight.summary,
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.4,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textDark,
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Actionable Tips
+            ...insight.tips.map(
+              (tip) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        tip,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          height: 1.35,
+                          color: AppColors.textGrey,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Potential Savings Footer Pill
+            if (insight.potentialSavings > 0) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.incomeGreen.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 16,
+                      color: AppColors.incomeGreen,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Estimated monthly savings: ₹${insight.potentialSavings.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.incomeGreen,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
+    // State 4: Initial Empty Prompt Card
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 20,
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Smart Spending Analysis',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textDark,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Get personalized saving tips based on this month\'s budget.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: onAnalyze,
+              icon: const Icon(Icons.insights_rounded, size: 18),
+              label: const Text(
+                'Analyze My Spending',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status) {
+      case 'healthy':
+        return AppColors.incomeGreen;
+      case 'critical':
+        return AppColors.expenseRed;
+      default:
+        return const Color(0xFFD97706); // Amber warning
+    }
+  }
+
+  String _getStatusLabel(String status) {
+    switch (status) {
+      case 'healthy':
+        return 'Healthy';
+      case 'critical':
+        return 'Critical';
+      default:
+        return 'Needs Attention';
+    }
   }
 
   Widget _buildHeroMetric({

@@ -1,5 +1,6 @@
 import 'package:exppence_tracker/core/theme/app_theme.dart';
 import 'package:exppence_tracker/firebase_options.dart';
+import 'package:exppence_tracker/provider/ai_provider.dart';
 import 'package:exppence_tracker/provider/budget_provider.dart';
 import 'package:exppence_tracker/provider/transaction_provider.dart';
 import 'package:exppence_tracker/screen/auth/login_screen.dart';
@@ -19,6 +20,7 @@ void main() async {
         ChangeNotifierProvider(create: (context) => TransactionProvider()),
         ChangeNotifierProvider(create: (context) => AuthClassProvider()),
         ChangeNotifierProvider(create: (context) => BudgetProvider()),
+        ChangeNotifierProvider(create: (context) => AIProvider()),
       ],
       child: const MyApp(),
     ),
